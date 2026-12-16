@@ -9,10 +9,26 @@ The lock applies to the standard **Gaomon S620** profile. Other profiles, includ
 ## First use
 
 1. Back up existing tablet settings. Follow the [OpenTabletDriver Windows guide](https://opentabletdriver.net/Wiki/FAQ/Windows) to remove conflicting drivers before testing. Running GAOMON at the same time can cause conflicting input.
-2. For pressure, install the separate [VMulti system driver](https://github.com/X9VoiD/vmulti-bin). The portable package includes the [Windows Ink plugin](https://github.com/Kuuuube/VoiDPlugins/tree/0.5.5), version 0.5.5. The plugin DLLs alone cannot create a virtual pen.
+2. For pressure, the [Windows Ink plugin](https://github.com/Kuuuube/VoiDPlugins/tree/0.5.5) needs a compatible VMulti device. The portable package includes plugin version 0.5.5. Some GAOMON installations already supply a compatible HUION HID device. If you retain that driver, stop the vendor apps and disable their automatic startup. If there is no compatible device, follow the [VMulti system driver instructions](https://github.com/X9VoiD/vmulti-bin).
 3. Keep the extracted folder together, including `userdata`. Run `OpenTabletDriver.UX.Wpf.exe --skipupdate` as a regular user. Upstream updates can replace the fork. The window title should include **Gaomon180**.
 4. Confirm **Windows Ink Absolute Mode** and a locked **180°** tablet angle. To use one monitor, right-click the display area, choose **Set to display**, pick the monitor, then save. Set the drawing app to [Windows Ink](https://opentabletdriver.net/Wiki/FAQ/WindowsAppSpecific). WinTab-only applications cannot receive pressure through this plugin.
 5. After testing, an optional shortcut in `shell:startup` with arguments `--minimized --skipupdate` starts the fork at sign-in.
+
+## Optional Windows pen cursor
+
+The **Gaomon180 pen cursor (absolute mode)** filter draws a click-through ring at the mapped pen position, using physical screen pixels. It leaves the center clear and passes pen reports through unchanged. It hides on an out-of-range report or after 140 ms without a pen report.
+
+Build with `dotnet build Gaomon180.Cursor -c Release`. Install `Gaomon180.Cursor/bin/Release/net10.0/Gaomon180.Cursor.dll` through the plugin manager. Enable the filter for Windows Ink Absolute Mode, then apply and save. Leave **Sync** and **Forced Sync** off. The filter expects absolute coordinates, so disable it if you switch to relative mode.
+
+If the system pen cursor flickers underneath the ring, turn off **Show cursor** under Windows pen settings. This Windows setting affects other pens on the same account. Restore it when disabling the filter. The filter itself never changes Windows settings.
+
+## Desktop clicks and drawing pressure
+
+The optional **Gaomon180 desktop taps (absolute mode)** filter handles programs that ignore Windows Ink taps. It uses the window under the pen at first contact to choose the input type for the entire stroke. Apps in **Windows Ink apps** receive pressure. Other apps get a left mouse click or drag. The filter releases a held mouse button if the pen leaves range.
+
+Build with `dotnet build Gaomon180.Desktop -c Release`. Install `Gaomon180.Desktop/bin/Release/net10.0/Gaomon180.Desktop.dll` through the plugin manager. In **Filters**, enable the cursor first and desktop taps second, so the ring also follows desktop drags. Use both filters only with absolute positioning.
+
+To add a drawing or handwriting app, open **Filters**, select **Gaomon180 desktop taps**, and append the process name from Task Manager's **Details** tab to **Windows Ink apps**. Separate names with commas. Both `paintdotnet` and `paintdotnet.exe` work. Save your changes. Browser-based drawing tools share this choice with other tabs in the same browser. Disable the desktop filter to send Windows Ink to all applications.
 
 ## Hardware checks
 
