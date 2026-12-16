@@ -1,6 +1,10 @@
 [![GitHub Actions Status](https://github.com/OpenTabletDriver/OpenTabletDriver/actions/workflows/dotnet.yml/badge.svg)](https://github.com/OpenTabletDriver/OpenTabletDriver/actions/workflows/dotnet.yml) [![Total Download Count](https://img.shields.io/github/downloads/OpenTabletDriver/OpenTabletDriver/total.svg)](https://github.com/OpenTabletDriver/OpenTabletDriver/releases/latest)
 
-# OpenTabletDriver
+# Gaomon180
+
+This fork of OpenTabletDriver locks the **Gaomon S620** to 180° for drawing with the four buttons along the bottom. See [Windows setup, testing and limitations](docs/Gaomon180.md). The upstream downloads below do not include this change.
+
+## OpenTabletDriver
 
 English | [한국어](docs/README_KO.md) | [Español](docs/README_ES.md) | [Русский](docs/README_RU.md) | [简体中文](docs/README_CN.md) | [Français](docs/README_FR.md) | [Deutsch](docs/README_DE.md) | [Português-BR](docs/README_PTBR.md) | [Tiếng Việt](docs/README_VN.md)
 

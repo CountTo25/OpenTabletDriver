@@ -161,6 +161,9 @@ namespace OpenTabletDriver.Daemon
 
             var fileToSaveTo = new FileInfo(filePath ?? AppInfo.Current.SettingsFile);
 
+            foreach (var profile in settingsToSave.Profiles)
+                profile.ApplyRotationLock();
+
             settingsToSave.Serialize(fileToSaveTo);
 
             Log.Debug(nameof(SaveSettings),
@@ -177,7 +180,11 @@ namespace OpenTabletDriver.Daemon
             try
             {
                 foreach (var dev in Driver.InputDevices)
-                    dev.OutputMode?.Dispose();
+                {
+                    var previous = dev.OutputMode;
+                    dev.OutputMode = null;
+                    previous?.Dispose();
+                }
 
                 Settings = settings ??= Settings.GetDefaults();
 
@@ -187,43 +194,52 @@ namespace OpenTabletDriver.Daemon
                     string group = dev.Properties.Name;
                     var profile = Settings.Profiles[dev];
 
+                    profile.ApplyRotationLock();
                     profile.BindingSettings.MatchSpecifications(dev.Properties.Specifications);
 
-                    dev.OutputMode = profile.OutputMode.Construct<IOutputMode>(tabletReference);
+                    var outputMode = profile.OutputMode.Construct<IOutputMode>(tabletReference);
+                    if (outputMode == null)
+                        continue;
 
-                    if (dev.OutputMode != null)
+                    if (profile.RotationLocked && outputMode is not (AbsoluteOutputMode or RelativeOutputMode))
+                    {
+                        outputMode.Dispose();
+                        Log.WriteNotify(group, "Output disabled. Choose an absolute or relative mode that supports 180° rotation.", LogLevel.Error);
+                        continue;
+                    }
+
+                    try
+                    {
                         Log.Write(group, $"Output mode: {profile.OutputMode.Name}");
 
-                    if (dev.OutputMode is AbsoluteOutputMode absoluteMode)
-                    {
-                        if (profile.AbsoluteModeSettings == null)
-                            throw new InvalidOperationException($"{nameof(AbsoluteModeSettings)} not found");
+                        if (outputMode is AbsoluteOutputMode absoluteMode)
+                        {
+                            if (profile.AbsoluteModeSettings == null)
+                                throw new InvalidOperationException($"{nameof(AbsoluteModeSettings)} not found");
 
-                        SetAbsoluteModeSettings(dev, absoluteMode, profile.AbsoluteModeSettings);
-                        if (absoluteMode.Pointer is IPressureHandler)
-                            LogPressureState(group, profile);
-                        if (absoluteMode.Pointer is ITiltHandler)
-                            LogTiltState(group, profile);
-                        if (absoluteMode.Pointer is IRotationHandler)
-                            LogRotationState(group, profile);
-                    }
+                            SetAbsoluteModeSettings(dev, absoluteMode, profile.AbsoluteModeSettings);
+                            if (absoluteMode.Pointer is IPressureHandler)
+                                LogPressureState(group, profile);
+                            if (absoluteMode.Pointer is ITiltHandler)
+                                LogTiltState(group, profile);
+                            if (absoluteMode.Pointer is IRotationHandler)
+                                LogRotationState(group, profile);
+                        }
 
-                    if (dev.OutputMode is RelativeOutputMode relativeMode)
-                    {
-                        if (profile.RelativeModeSettings == null)
-                            throw new InvalidOperationException($"{nameof(RelativeModeSettings)} not found");
+                        if (outputMode is RelativeOutputMode relativeMode)
+                        {
+                            if (profile.RelativeModeSettings == null)
+                                throw new InvalidOperationException($"{nameof(RelativeModeSettings)} not found");
 
-                        SetRelativeModeSettings(dev, relativeMode, profile.RelativeModeSettings);
-                        if (relativeMode.Pointer is IPressureHandler)
-                            LogPressureState(group, profile);
-                        if (relativeMode.Pointer is ITiltHandler)
-                            LogTiltState(group, profile);
-                        if (relativeMode.Pointer is IRotationHandler)
-                            LogRotationState(group, profile);
-                    }
+                            SetRelativeModeSettings(dev, relativeMode, profile.RelativeModeSettings);
+                            if (relativeMode.Pointer is IPressureHandler)
+                                LogPressureState(group, profile);
+                            if (relativeMode.Pointer is ITiltHandler)
+                                LogTiltState(group, profile);
+                            if (relativeMode.Pointer is IRotationHandler)
+                                LogRotationState(group, profile);
+                        }
 
-                    if (dev.OutputMode is { } outputMode)
-                    {
                         outputMode.Tablet = tabletReference;
                         var bindingHandler = CreateBindingHandler(dev, outputMode, profile.BindingSettings);
                         SetOutputModeElements(dev, outputMode, profile, bindingHandler);
@@ -232,6 +248,14 @@ namespace OpenTabletDriver.Daemon
                         outputMode.DisableTilt = profile.BindingSettings.DisableTilt;
                         outputMode.DisableRotation = profile.BindingSettings.DisableRotation;
                     }
+                    catch
+                    {
+                        outputMode.Dispose();
+                        throw;
+                    }
+
+                    // Input may already be streaming. Publish only a fully configured transform.
+                    dev.OutputMode = outputMode;
                 }
 
                 if (Driver.InputDevices.Length > 0)

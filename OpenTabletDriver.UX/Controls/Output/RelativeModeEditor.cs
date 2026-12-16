@@ -66,6 +66,15 @@ namespace OpenTabletDriver.UX.Controls.Output
 
         private MaskedTextBox<float> xSens, ySens, rotation, resetTime;
 
+        internal bool RotationLocked
+        {
+            set
+            {
+                rotation.Enabled = !value;
+                rotation.ToolTip = value ? "Gaomon S620 • Buttons at the bottom" : null;
+            }
+        }
+
         private RelativeModeSettings? settings;
         public RelativeModeSettings? Settings
         {

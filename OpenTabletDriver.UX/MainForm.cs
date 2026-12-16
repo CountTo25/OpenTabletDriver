@@ -399,7 +399,7 @@ namespace OpenTabletDriver.UX
 
         private void SetTitle(IEnumerable<TabletReference>? tablets = null)
         {
-            string prefix = $"OpenTabletDriver v{App.Version}";
+            string prefix = $"Gaomon180 | OpenTabletDriver v{App.Version}";
             string affix = string.Empty;
 
             if (tablets?.Any() ?? false)

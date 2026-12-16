@@ -29,13 +29,24 @@ namespace OpenTabletDriver.UX.Controls.Output.Area
         }
 
         private MaskedTextBox<float> rotation;
+        private ActionCommand? handedness;
+
+        internal bool RotationLocked
+        {
+            set
+            {
+                rotation.Enabled = !value;
+                rotation.ToolTip = value ? "Gaomon S620 • Buttons at the bottom" : null;
+                handedness!.Enabled = !value;
+            }
+        }
 
         protected override void CreateMenu()
         {
             base.CreateMenu();
 
             this.ContextMenu.Items.GetSubmenu("Flip").Items.Add(
-                new ActionCommand
+                handedness = new ActionCommand
                 {
                     MenuText = "Handedness",
                     Action = () =>

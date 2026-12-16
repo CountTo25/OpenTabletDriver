@@ -67,6 +67,10 @@ namespace OpenTabletDriver.UX.Controls.Output
 
         protected virtual void OnProfileChanged()
         {
+            Profile?.ApplyRotationLock();
+            bool locked = Profile?.RotationLocked == true;
+            absoluteModeEditor.tabletAreaEditor.RotationLocked = locked;
+            relativeModeEditor.RotationLocked = locked;
             ProfileChanged?.Invoke(this, new EventArgs());
             UpdateTablet();
             UpdateOutputMode(Profile?.OutputMode);

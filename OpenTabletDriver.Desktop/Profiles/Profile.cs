@@ -57,6 +57,21 @@ namespace OpenTabletDriver.Desktop.Profiles
             get => bindings;
         }
 
+        [JsonIgnore]
+        public bool RotationLocked => Tablet == "Gaomon S620";
+
+        // Use the output mode's existing transform exactly once, even for imported profiles.
+        public void ApplyRotationLock()
+        {
+            if (!RotationLocked)
+                return;
+
+            if (AbsoluteModeSettings?.Tablet is { } area)
+                area.Rotation = 180;
+            if (RelativeModeSettings != null)
+                RelativeModeSettings.RelativeRotation = 180;
+        }
+
         private static Type DefaultOutputModeType =>
             SystemInterop.CurrentPlatform switch
             {
@@ -71,7 +86,7 @@ namespace OpenTabletDriver.Desktop.Profiles
         /// <returns>The default profile associated with the tablet.</returns>
         public static Profile GetDefaults(TabletReference tablet)
         {
-            return new Profile
+            var profile = new Profile
             {
                 Tablet = tablet.Properties.Name,
                 OutputMode = new PluginSettingStore(DefaultOutputModeType),
@@ -79,6 +94,12 @@ namespace OpenTabletDriver.Desktop.Profiles
                 RelativeModeSettings = RelativeModeSettings.GetDefaults(),
                 BindingSettings = BindingSettings.GetDefaults(tablet.Properties.Specifications)
             };
+            profile.ApplyRotationLock();
+            if (profile.RotationLocked && SystemInterop.CurrentPlatform == PluginPlatform.Windows &&
+                PluginSettingStore.FromPath("VoiDPlugins.OutputMode.WinInkAbsoluteMode") is { } ink)
+                profile.OutputMode = ink;
+
+            return profile;
         }
     }
 }

@@ -40,10 +40,16 @@ namespace OpenTabletDriver
         public TabletConfiguration Properties { protected set; get; }
         public IList<InputDevice> InputDevices { get; }
 
+        private IOutputMode? _outputMode;
+
         /// <summary>
         /// The active output mode at the end of the data pipeline for all data to be processed.
         /// </summary>
-        public IOutputMode? OutputMode { set; get; }
+        public IOutputMode? OutputMode
+        {
+            set { lock (_sync) _outputMode = value; }
+            get { lock (_sync) return _outputMode; }
+        }
 
         public TabletReference TabletReference { get; }
 
@@ -51,7 +57,7 @@ namespace OpenTabletDriver
         {
             lock (_sync)
             {
-                OutputMode?.Read(report);
+                _outputMode?.Read(report);
             }
         }
 
